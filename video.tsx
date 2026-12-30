@@ -8,7 +8,7 @@ type Cue={start:number;end:number;text:string};
 type SourceImage={path:string;url:string;sourceId:string;sourceUrl:string;caption:string};
 type Scene={image?:SourceImage;title:string;label:string;text:string;kind?:string;from:number;frames:number;audio:string;cues:Cue[];bullets?:string[];rows?:{label:string;value:string}[]};
 type Repo={full_name:string;description:string;stars:number;language:string;license:string;archived:boolean;url:string};
-type Props={scenes:Scene[];durationInFrames:number;sourceLabel:string;sourceTitle?:string;videoTemplate?:string;repo?:Repo|null};
+type Props={scenes:Scene[];durationInFrames:number;sourceLabel:string;brandName?:string;sourceTitle?:string;videoTemplate?:string;repo?:Repo|null};
 const font='BeVietnam, sans-serif';
 const palette=['#54f0ca','#8cbcff','#c1a0ff','#ffcf87','#54f0ca','#8cbcff','#ffcf87'];
 const roleNames:Record<string,string>={hook:'CÂU CHUYỆN HÔM NAY',pain:'VẤN ĐỀ THỰC TẾ',intro:'KHÁM PHÁ REPO',usage:'BẮT ĐẦU SỬ DỤNG',features:'ĐIỂM NỔI BẬT',applications:'ÁP DỤNG VÀO CÔNG VIỆC',facts:'DỮ KIỆN CHÍNH',context:'BỐI CẢNH',meaning:'ĐIỀU NÀY CÓ Ý NGHĨA GÌ?',conditions:'ĐIỀU CẦN LƯU Ý',outro:'CÙNG BẠN KHÁM PHÁ'};
@@ -16,7 +16,7 @@ const Icon:React.FC<{kind:string;color:string}>=({kind,color})=><svg width="100"
  {kind==='repo'?<><path d="M25 15h47v70H25zM25 30h47M38 15v15M38 45l-8 8 8 8M59 45l8 8-8 8M49 43l-5 20"/></>:kind==='outro'?<><path d="M20 25h60v40H53L35 80V65H20z"/><path d="M37 44h26M50 35v18"/></>:<><path d="M24 16h40l13 14v55H24zM64 16v16h13M36 47h29M36 59h29M36 71h19"/></>}
 </svg>;
 
-const SceneCard:React.FC<{scene:Scene;index:number;repo:Repo|null;isRepo:boolean}>=({scene,index,repo,isRepo})=>{
+const SceneCard:React.FC<{scene:Scene;index:number;repo:Repo|null;isRepo:boolean;brandName:string}>=({scene,index,repo,isRepo,brandName})=>{
  const frame=useCurrentFrame(),{fps}=useVideoConfig();
  const [imageFailed,setImageFailed]=React.useState(false);
  const illustration=scene.image&&!imageFailed&&!scene.rows?.length?scene.image:null;
@@ -39,7 +39,7 @@ const SceneCard:React.FC<{scene:Scene;index:number;repo:Repo|null;isRepo:boolean
      <div style={{padding:'12px 22px',fontSize:19,color:'#a9bdd1'}}>Ảnh từ nguồn · {isRepo&&repo?repo.full_name:'Bài viết gốc'}</div>
     </div>
     {points.slice(0,outro?1:2).map((p,i)=><div key={i} style={{...shell,padding:'18px 24px',fontSize:28,lineHeight:1.4,color:i===0?accent:'#d0dced',opacity:reveal(i)}}>{p}</div>)}
-    {outro&&<div style={{textAlign:'center',fontSize:25,color:'#a4b9cf'}}>Theo dõi shipper Đa Cấp để khám phá mỗi ngày</div>}
+    {outro&&<div style={{textAlign:'center',fontSize:25,color:'#a4b9cf'}}>Theo dõi {brandName} để khám phá mỗi ngày</div>}
    </>:isRepo&&repo&&(hook||kind==='intro')?<div style={{...shell,padding:'34px 38px',borderColor:`${accent}70`,opacity:enter,transform:`scale(${.94+.06*enter})`}}>
     <div style={{display:'flex',gap:20,alignItems:'center',marginBottom:22}}><Icon kind="repo" color={accent}/><div style={{fontSize:23,color:'#a8bdd4'}}>github.com<br/><strong style={{fontSize:35,color:'#f3f7ff',wordBreak:'break-word'}}>{repo.full_name}</strong></div></div>
     <div style={{fontSize:29,lineHeight:1.55,color:'#cbd8e7'}}>{points[0]}</div>
@@ -48,7 +48,7 @@ const SceneCard:React.FC<{scene:Scene;index:number;repo:Repo|null;isRepo:boolean
    </div>:hook||outro?<>
     <div style={{alignSelf:'center',padding:30,borderRadius:36,background:`${accent}10`,opacity:enter}}><Icon kind={outro?'outro':'article'} color={accent}/></div>
     {points.map((p,i)=><div key={i} style={{...shell,textAlign:'center',fontSize:35,lineHeight:1.45,color:i===0?accent:'#d0dced',opacity:reveal(i)}}>{p}</div>)}
-    {outro&&<div style={{textAlign:'center',fontSize:25,color:'#a4b9cf',marginTop:8}}>Theo dõi shipper Đa Cấp để khám phá mỗi ngày</div>}
+    {outro&&<div style={{textAlign:'center',fontSize:25,color:'#a4b9cf',marginTop:8}}>Theo dõi {brandName} để khám phá mỗi ngày</div>}
    </>:scene.rows?.length?<div style={{...shell,borderColor:`${accent}55`}}>
     {scene.rows.map((r,i)=><div key={i} style={{padding:'23px 0',borderBottom:i<scene.rows!.length-1?'1px solid #ffffff1a':'none',opacity:reveal(i)}}><div style={{fontSize:26,color:'#a9bdd1',marginBottom:9}}>{r.label}</div><div style={{fontSize:r.value.length>24?36:44,fontWeight:900,color:accent,lineHeight:1.3}}>{r.value}</div></div>)}
    </div>:points.map((p,i)=><div key={i} style={{...shell,display:'flex',alignItems:'center',gap:22,opacity:reveal(i),transform:`translateX(${(1-reveal(i))*25}px)`}}>
@@ -60,14 +60,14 @@ const SceneCard:React.FC<{scene:Scene;index:number;repo:Repo|null;isRepo:boolean
   <Audio src={staticFile(scene.audio)}/>
  </AbsoluteFill>;
 };
-const Video:React.FC<Props>=({scenes,durationInFrames,sourceLabel,videoTemplate='article',repo=null})=>{
+const Video:React.FC<Props>=({scenes,durationInFrames,sourceLabel,brandName='Shipper Đa Cấp',videoTemplate='article',repo=null})=>{
  const frame=useCurrentFrame(),isRepo=videoTemplate==='repo';
  const cues:SfxCue[]=scenes.flatMap((s,i)=>[{frame:s.from,sound:i===scenes.length-1?'chime':'mallet'},{frame:s.from+16,sound:s.rows?.length?'ding':'pop'}] as SfxCue[]);
  return <AbsoluteFill style={{background:'radial-gradient(ellipse at 0% 30%,#123f46 0%,transparent 55%),radial-gradient(ellipse at 100% 75%,#1d284b 0%,transparent 55%),#070e19',fontFamily:font}}>
   <style>{`@font-face{font-family:BeVietnam;src:url('${staticFile('fonts/BeVietnamPro-Regular.ttf')}');font-weight:400}@font-face{font-family:BeVietnam;src:url('${staticFile('fonts/BeVietnamPro-Bold.ttf')}');font-weight:700}@font-face{font-family:BeVietnam;src:url('${staticFile('fonts/BeVietnamPro-Black.ttf')}');font-weight:900}`}</style>
   <AbsoluteFill style={{backgroundImage:'linear-gradient(#83b6ca09 1px,transparent 1px),linear-gradient(90deg,#83b6ca09 1px,transparent 1px)',backgroundSize:'80px 80px'}}/>
-  <div style={{position:'absolute',left:76,right:76,top:92,display:'flex',alignItems:'center',justifyContent:'space-between',color:'#bdcee1'}}><span style={{fontSize:27,fontWeight:900,letterSpacing:3}}>shipper Đa Cấp</span><span style={{fontSize:21,border:'1px solid #ffffff22',padding:'12px 18px',borderRadius:25}}>{isRepo?'KHÁM PHÁ REPO':'TÓM TẮT TIN TỨC'}</span></div>
-  {scenes.map((s,i)=><Sequence key={i} from={s.from} durationInFrames={s.frames}><SceneCard scene={s} index={i} repo={repo} isRepo={isRepo}/></Sequence>)}
+  <div style={{position:'absolute',left:76,right:76,top:92,display:'flex',alignItems:'center',justifyContent:'space-between',color:'#bdcee1'}}><span style={{fontSize:27,fontWeight:900,letterSpacing:3}}>{brandName}</span><span style={{fontSize:21,border:'1px solid #ffffff22',padding:'12px 18px',borderRadius:25}}>{isRepo?'KHÁM PHÁ REPO':'TÓM TẮT TIN TỨC'}</span></div>
+  {scenes.map((s,i)=><Sequence key={i} from={s.from} durationInFrames={s.frames}><SceneCard scene={s} index={i} repo={repo} isRepo={isRepo} brandName={brandName}/></Sequence>)}
   <SfxTrack cues={cues}/>
   <div style={{position:'absolute',left:76,right:76,bottom:185,fontSize:21,color:'#9bb1c9',lineHeight:1.5}}>{sourceLabel}</div>
   <div style={{position:'absolute',left:76,right:76,bottom:144,height:5,background:'#ffffff16'}}><div style={{height:'100%',width:`${Math.min(100,frame/Math.max(1,durationInFrames-1)*100)}%`,background:'#54f0ca'}}/></div>
