@@ -69,7 +69,11 @@ def parse_response(data):
         raise GeminiError('Gemini không trả kịch bản. Chưa tạo giọng từ nội dung thiếu.')
     candidate = candidates[0]
     if candidate.get('finishReason') != 'STOP':
-        raise GeminiError('Gemini chưa hoàn tất kịch bản hoặc đã chặn đầu ra; chưa dựng video.')
+        reason = candidate.get('finishReason')
+        reason = reason if isinstance(reason, str) and re.fullmatch(r'[A-Z0-9_]{1,64}', reason) else 'UNKNOWN'
+        usage = data.get('usageMetadata') or {}
+        counts = ', '.join(f'{k}={usage[k]}' for k in ('candidatesTokenCount', 'thoughtsTokenCount', 'totalTokenCount') if isinstance(usage.get(k), int))
+        raise GeminiError(f'Gemini chưa hoàn tất kịch bản hoặc đã chặn đầu ra; chưa dựng video. finishReason={reason}' + (f'; {counts}' if counts else ''))
     text = ''.join(p.get('text', '') for p in candidate.get('content', {}).get('parts', [])
                    if not p.get('thought'))
     try:
