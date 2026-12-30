@@ -34,6 +34,11 @@ on:
         description: 'JSON kịch bản đã sửa (tùy chọn); bỏ trống để AI tự viết'
         required: false
         type: string
+      public_mp4:
+        description: 'Xuất MP4 công khai xem/tải trực tiếp, tự dọn khoảng 12 giờ'
+        required: false
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -141,3 +146,12 @@ jobs:
             out/draft-raw.txt
           retention-days: 1
           compression-level: 0
+  public-preview:
+    needs: article-video
+    if: inputs.mode == 'render' && inputs.public_mp4
+    permissions:
+      actions: read
+      contents: write
+    uses: ./.github/workflows/studio-preview.yml
+    with:
+      run_id: ${{ github.run_id }}
