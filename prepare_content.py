@@ -126,9 +126,9 @@ def fetch_source(url, source_id):
 
 TEMPLATES = {
     "article": {"name": "Tóm tắt bài viết", "roles": ["hook", "facts", "context", "meaning", "conditions", "outro"],
-                "outline": "6 cảnh: mở đầu thu hút về sự kiện; dữ kiện chính; bối cảnh; ý nghĩa; điều kiện hoặc lưu ý; kết và mời theo dõi shipper Đa Cấp."},
+                "outline": "6 cảnh: mở đầu thu hút về sự kiện; dữ kiện chính; bối cảnh; ý nghĩa; điều kiện hoặc lưu ý; kết bằng lời nhắn hữu ích, không thêm tên kênh hoặc lời mời theo dõi."},
     "repo": {"name": "Giới thiệu repo GitHub", "roles": ["hook", "pain", "intro", "usage", "features", "applications", "outro"],
-             "outline": "7 cảnh: câu hỏi mở đầu; vấn đề thực tế; giới thiệu repo; các bước dùng theo README; tính năng nổi bật; ứng dụng vào công việc và giới hạn; hỏi người xem muốn áp dụng vào việc gì và mời theo dõi shipper Đa Cấp. Không hứa đã chạy thử repo. Không tự bịa lệnh cài đặt, nền tảng hay giấy phép."},
+             "outline": "7 cảnh: câu hỏi mở đầu; vấn đề thực tế; giới thiệu repo; các bước dùng theo README; tính năng nổi bật; ứng dụng vào công việc và giới hạn; hỏi người xem muốn áp dụng vào việc gì, không thêm tên kênh hoặc lời mời theo dõi. Không hứa đã chạy thử repo. Không tự bịa lệnh cài đặt, nền tảng hay giấy phép."},
 }
 
 
@@ -327,10 +327,19 @@ def main():
         provider = resolve_provider()
         story, elapsed, model, usage, duplicates_removed, rewrites = generate_validated(sources, provider)
         mode = "gemini-api" if provider == "gemini" else "local-qwen3-4b"
+    brand = " ".join(os.environ.get("INPUT_BRAND_NAME", "").split())[:40] or "Shipper Đa Cấp"
+    last = story["scenes"][-1]
+    prior_brand = story.get("brandName")
+    if isinstance(prior_brand, str) and prior_brand and len(prior_brand) <= 40:
+        prior_cta = f" Mời bạn theo dõi {prior_brand} để khám phá mỗi ngày."
+        if last["text"].endswith(prior_cta):
+            last["text"] = last["text"][:-len(prior_cta)]
     validate_story(story, sources)
+    last["text"] = last["text"].rstrip() + f" Mời bạn theo dõi {brand} để khám phá mỗi ngày."
+    story["brandName"] = brand
     template = TEMPLATES[template_id]
     for i, scene in enumerate(story["scenes"]):
-        scene["kind"] = template["roles"][min(i, len(template["roles"])-1)]
+        scene["kind"] = "outro" if i == len(story["scenes"])-1 else template["roles"][min(i, len(template["roles"])-1)]
     image_metrics = attach_images(story, sources, OUT)
     story["videoTemplate"] = template_id
     story["repo"] = sources[0].get("repo") if template_id == "repo" else None
